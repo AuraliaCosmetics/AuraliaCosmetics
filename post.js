@@ -111,6 +111,38 @@ function showCover(index) {
 
 }
 
+/* Nhận diện tiêu đề mục (H2-H4) từ một dòng:
+   - "## ", "### ", "#### " do nút H2/H3/H4 trong trình soạn tạo ra
+   - Tự động theo số đứng trước chữ:
+       "1. Tên mục" / "1) Tên mục"  -> H2
+       "1.1 Tên mục"                -> H3
+       "1.1.1 Tên mục"              -> H4
+     (dòng phải ngắn, bắt đầu bằng chữ sau số, không kết thúc bằng dấu . , ;) */
+function parseHeading(line) {
+
+    line = line.replace(/\[\[img:\d+\]\]/g, "").trim();
+
+    let m = line.match(/^(#{2,4})\s+(.+)$/);
+
+    if (m) return { level: m[1].length, text: m[2].trim() };
+
+    m = line.match(/^(\d{1,2}(?:\.\d{1,2}){0,2})([.)]?)\s+(\p{L}.*)$/u);
+
+    if (!m) return null;
+
+    const parts = m[1].split(".").length;
+
+    // "1 Tên" (không có dấu . hoặc ) sau số đơn) không phải tiêu đề, tránh "5 màu son..."
+    if (parts === 1 && !m[2]) return null;
+
+    const text = line.trim();
+
+    if (text.length > 110 || /[.,;]$/.test(text)) return null;
+
+    return { level: parts + 1, text: text };
+
+}
+
 /* Nội dung lưu dạng văn bản: dòng "## ", "### ", "#### " = H2, H3, H4.
    H1 là tiêu đề bài (post-title). Các dòng còn lại là đoạn văn <p>. */
 function renderContent(post) {
@@ -150,21 +182,13 @@ function renderContent(post) {
 
     (post.content || "").split("\n").forEach(function(line) {
 
-        const m = line.match(/^(#{2,4})\s+(.+)$/);
+        const h = parseHeading(line);
 
-        if (m) {
+        if (h) {
 
             flush();
 
-            const level = m[1].length;
-
-            const text = m[2].replace(/\[\[img:\d+\]\]/g, "").trim();
-
-            if (text) {
-
-                out += `<h${level} class="post-h post-h${level}">${escapeHtml(text)}</h${level}>`;
-
-            }
+            out += `<h${h.level} class="post-h post-h${h.level}">${escapeHtml(h.text)}</h${h.level}>`;
 
         } else {
 
