@@ -506,7 +506,16 @@
                         onclick="document.getElementById('blogInlineFile').click()">
                     🖼 Chèn ảnh
                 </button>
-                <span class="editor-hint">hoặc dán (Ctrl+V) ảnh trực tiếp vào nội dung</span>
+
+                <button type="button" class="editor-btn" title="Tiêu đề H2"
+                        onmousedown="event.preventDefault(); setBlockFormat('H2')">H2</button>
+                <button type="button" class="editor-btn" title="Tiêu đề H3"
+                        onmousedown="event.preventDefault(); setBlockFormat('H3')">H3</button>
+                <button type="button" class="editor-btn" title="Tiêu đề H4"
+                        onmousedown="event.preventDefault(); setBlockFormat('H4')">H4</button>
+                <button type="button" class="editor-btn" title="Đoạn văn thường"
+                        onmousedown="event.preventDefault(); setBlockFormat('DIV')">Văn bản</button>
+                <span class="editor-hint">dán (Ctrl+V) ảnh được. Tiêu đề bài là H1; bôi đen dòng rồi bấm H2/H3/H4 cho các mục</span>
             </div>
 
             <input id="blogInlineFile"

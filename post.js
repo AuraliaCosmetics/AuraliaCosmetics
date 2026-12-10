@@ -111,22 +111,72 @@ function showCover(index) {
 
 }
 
+/* Nội dung lưu dạng văn bản: dòng "## ", "### ", "#### " = H2, H3, H4.
+   H1 là tiêu đề bài (post-title). Các dòng còn lại là đoạn văn <p>. */
 function renderContent(post) {
 
     const images = post.contentImages || [];
 
-    return escapeHtml(post.content || "").replace(
-        /\[\[img:(\d+)\]\]/g,
-        function(_, n) {
+    function withImages(text) {
 
-            const src = images[Number(n)];
+        return escapeHtml(text).replace(
+            /\[\[img:(\d+)\]\]/g,
+            function(_, n) {
 
-            return src
-                ? `<img class="post-inline-img" src="${src}" alt="">`
-                : "";
+                const src = images[Number(n)];
+
+                return src
+                    ? `<img class="post-inline-img" src="${src}" alt="">`
+                    : "";
+
+            }
+        );
+
+    }
+
+    let out = "";
+
+    let buf = [];
+
+    function flush() {
+
+        const text = buf.join("\n").replace(/^\n+|\n+$/g, "");
+
+        if (text) out += `<p class="post-p">${withImages(text)}</p>`;
+
+        buf = [];
+
+    }
+
+    (post.content || "").split("\n").forEach(function(line) {
+
+        const m = line.match(/^(#{2,4})\s+(.+)$/);
+
+        if (m) {
+
+            flush();
+
+            const level = m[1].length;
+
+            const text = m[2].replace(/\[\[img:\d+\]\]/g, "").trim();
+
+            if (text) {
+
+                out += `<h${level} class="post-h post-h${level}">${escapeHtml(text)}</h${level}>`;
+
+            }
+
+        } else {
+
+            buf.push(line);
 
         }
-    );
+
+    });
+
+    flush();
+
+    return out;
 
 }
 

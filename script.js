@@ -1316,9 +1316,29 @@ function serializeEditor() {
 
                 const block = /^(DIV|P|H[1-6]|LI)$/.test(child.nodeName);
 
+                const isHeading = /^H[1-6]$/.test(child.nodeName);
+
                 if (block) ensureNewline();
 
+                const start = text.length;
+
                 walk(child);
+
+                if (isHeading) {
+
+                    // H1 chỉ dành cho tiêu đề bài -> tiêu đề trong nội dung tối thiểu là H2, tối đa H4
+                    const level = Math.min(4, Math.max(2, Number(child.nodeName[1])));
+
+                    const inner = text.slice(start)
+                        .replace(/\[\[img:\d+\]\]/g, "")
+                        .replace(/\s*\n\s*/g, " ")
+                        .trim();
+
+                    text = text.slice(0, start);
+
+                    if (inner) text += "#".repeat(level) + " " + inner;
+
+                }
 
                 if (block) ensureNewline();
 
@@ -1341,8 +1361,23 @@ function serializeEditor() {
 
 function contentToEditorHtml(content, contentImages) {
 
-    return escapeHtml(content || "")
-        .replace(/\[\[img:(\d+)\]\]/g, function(_, n) {
+    const lines = (content || "").split("\n");
+
+    let html = "";
+
+    lines.forEach(function(line, i) {
+
+        const m = line.match(/^(#{2,4})\s+(.+)$/);
+
+        if (m) {
+
+            html += `<h${m[1].length}>${escapeHtml(m[2])}</h${m[1].length}>`;
+
+            return;
+
+        }
+
+        html += escapeHtml(line).replace(/\[\[img:(\d+)\]\]/g, function(_, n) {
 
             const src = (contentImages || [])[Number(n)];
 
@@ -1350,8 +1385,39 @@ function contentToEditorHtml(content, contentImages) {
                 ? `<img class="editor-img" src="${src}">`
                 : "";
 
-        })
-        .replace(/\n/g, "<br>");
+        });
+
+        const next = lines[i + 1];
+
+        const nextIsHeading = next !== undefined && /^#{2,4}\s+/.test(next);
+
+        if (i < lines.length - 1 && !nextIsHeading) html += "<br>";
+
+    });
+
+    return html;
+
+}
+
+
+/* Đặt dòng đang chọn thành H2/H3/H4 (bấm lại cùng cấp để bỏ về văn bản thường) */
+
+function setBlockFormat(tag) {
+
+    const editor = editorEl();
+
+    editor.focus();
+
+    restoreSelection();
+
+    let current = String(document.queryCommandValue("formatBlock") || "")
+        .toUpperCase().replace(/[<>]/g, "");
+
+    if (/^H[1-6]$/.test(current) && current === tag) tag = "DIV";
+
+    document.execCommand("formatBlock", false, tag);
+
+    saveSelection();
 
 }
 
